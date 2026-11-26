@@ -1,0 +1,25 @@
+{# Vista BMT: central/dashboard.html. Plantilla Jinja del portal. #}
+{% extends 'base.html' %}
+{% block titulo %}Panel general | BMT{% endblock %}
+{% block seccion %}Panel general{% endblock %}
+{% block contenido %}
+<section class="section-heading title-heading bmt-banner">
+ <div><p class="eyebrow">{{ sucursal_actual|upper }}</p><h1>Panel general</h1><p>Consulta el estado general de la institución y sus sucursales desde un solo lugar.</p></div>
+ 
+</section>
+{% if not datos.conectado %}<div class="alerta" role="alert">{{ datos.error }} <span>El diseño puede seguir visualizándose mientras corriges la conexión.</span></div>{% endif %}
+{% include 'components/accesos_rapidos.html' %}
+<section class="section-heading"><div><p class="eyebrow">INDICADORES</p><h2>Resumen del banco</h2></div><span class="pill">{{ 'Datos de MySQL' if datos.conectado else 'Sin conexión a MySQL' }}</span></section>
+<div class="metrics">
+ {% for indicador in [
+   {'titulo':'Sucursales registradas', 'valor':datos.sucursales, 'icono':'⌂'},
+   {'titulo':'Clientes registrados', 'valor':datos.clientes, 'icono':'♙'},
+   {'titulo':'Cuentas registradas', 'valor':datos.cuentas, 'icono':'▤'},
+   {'titulo':'Transferencias registradas', 'valor':datos.transferencias, 'icono':'⇄'}
+ ] %}
+ <article class="metric"><div class="metric-head"><span>{{ indicador.titulo }}</span><span class="metric-icon">{{ indicador.icono }}</span></div><strong>{{ '{:,}'.format(indicador.valor) if indicador.valor is not none else '—' }}</strong><span class="metric-foot">{{ 'Registro actual en la base central' if datos.conectado else 'Dato no disponible' }}</span></article>
+ {% endfor %}
+</div>
+<section class="panel" style="margin-top:20px"><div class="panel-header"><div><p class="eyebrow">SUCURSALES</p><h2>Operación por ubicación</h2></div><a class="subtle-link" href="{{ url_for('modulos.listado',modulo='sucursales') }}">Consultar sucursales →</a></div>
+{% if datos.listado %}<div class="branch-list">{% for sucursal in datos.listado %}<div class="branch-row"><div class="branch-icon">⌂</div><div class="branch-name"><strong>{{ sucursal.nombre }}</strong><small>{{ sucursal.codigo_sucursal }}</small></div><span class="branch-state">{{ sucursal.estado_sucursal }}</span></div>{% endfor %}</div>{% else %}<p class="empty">No hay sucursales disponibles.</p>{% endif %}</section>
+{% endblock %}

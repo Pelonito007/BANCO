@@ -1,0 +1,11 @@
+{# Vista BMT: central/sucursales.html. Plantilla Jinja del portal. #}
+{% extends 'base.html' %}
+{% block titulo %}Sucursales | BMT{% endblock %}
+{% block seccion %}Sucursales del Banco Central{% endblock %}
+{% block contenido %}
+<section class="section-heading title-heading bmt-banner"><div><p class="eyebrow">{{ sucursal_actual|upper }}</p><h1>Sucursales</h1><p class="muted">Información consultada desde la tabla <code>sucursales</code> de MySQL.</p></div><a class="button-plain" href="{{ url_for('central.dashboard') }}">← Regresar al panel</a></section>
+{% if not datos.conectado %}<div class="alerta" role="alert">{{ datos.error }}</div>{% endif %}
+<section class="panel table-panel"><div class="panel-header"><div><h2>Directorio de sucursales</h2><p class="muted">Solo lectura · Sin modificación de datos</p></div><span class="pill">{{ datos.sucursales if datos.conectado else '—' }} registros</span></div>
+ <div class="table-scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Gestor de base de datos</th><th>Estado</th></tr></thead><tbody>{% for s in datos.listado %}<tr><td>{{ s.codigo_sucursal }}</td><td><strong>{{ s.nombre }}</strong></td><td>{{ s.gestor_bd or 'No indicado' }}</td><td><span class="branch-state">{{ s.estado_sucursal }}</span></td></tr>{% else %}<tr><td class="empty" colspan="4">No hay sucursales para mostrar.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

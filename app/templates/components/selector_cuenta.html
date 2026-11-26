@@ -1,0 +1,9 @@
+{# Vista BMT: components/selector_cuenta.html. Plantilla Jinja del portal. #}
+{% macro selector_cuenta(nombre, etiqueta, sucursal='permitidas', destino=false) %}
+<div data-account-picker data-sucursal="{{ sucursal }}" {% if destino %}data-account-destination="true"{% endif %} data-url="{{ url_for('operaciones.buscar_destinos' if destino else 'operaciones.buscar_cuentas') }}">
+  <label>{{ etiqueta }}<input type="search" data-account-query placeholder="Ej. 2800 o Fernando Pérez" minlength="2" autocomplete="off" required></label>
+  <input type="hidden" name="{{ nombre }}" data-account-id>
+  <div class="account-results" data-account-results role="group" aria-label="Resultados de {{ etiqueta }}" aria-live="polite"></div>
+  <p class="muted">Escribe al menos dos caracteres y selecciona la cuenta correcta.</p>
+</div>
+{% endmacro %}

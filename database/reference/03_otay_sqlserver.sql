@@ -1,0 +1,22 @@
+-- Banco Municipal de Tijuana, sucursal Otay / SQL Server Express
+-- Ejecutar en SQL Server Management Studio; batch GO necesario.
+IF DB_ID(N'bt_otay') IS NULL CREATE DATABASE bt_otay;
+GO
+USE bt_otay;
+GO
+CREATE TABLE replica_tipos_cuenta (id_tipo_cuenta INT PRIMARY KEY, nombre NVARCHAR(40) NOT NULL, activo BIT NOT NULL, version INT NOT NULL DEFAULT 1);
+CREATE TABLE replica_tipos_movimiento (id_tipo_movimiento INT PRIMARY KEY, nombre NVARCHAR(40) NOT NULL, version INT NOT NULL DEFAULT 1);
+CREATE TABLE replica_roles (id_rol INT PRIMARY KEY, nombre NVARCHAR(40) NOT NULL, version INT NOT NULL DEFAULT 1);
+CREATE TABLE clientes_contacto (id_cliente_global UNIQUEIDENTIFIER PRIMARY KEY, telefono NVARCHAR(25), correo_contacto NVARCHAR(120), actualizado_en DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
+CREATE TABLE direcciones_clientes (id_direccion UNIQUEIDENTIFIER PRIMARY KEY, id_cliente_global UNIQUEIDENTIFIER NOT NULL, calle NVARCHAR(100) NOT NULL, numero NVARCHAR(20), colonia NVARCHAR(100), codigo_postal NVARCHAR(10), principal BIT NOT NULL DEFAULT 0);
+CREATE TABLE cuentas (id_cuenta_global UNIQUEIDENTIFIER PRIMARY KEY, numero_cuenta NVARCHAR(20) NOT NULL UNIQUE, id_cliente_global UNIQUEIDENTIFIER NOT NULL, id_tipo_cuenta INT NOT NULL REFERENCES replica_tipos_cuenta(id_tipo_cuenta), id_sucursal INT NOT NULL DEFAULT 2 CHECK(id_sucursal=2), saldo DECIMAL(15,2) NOT NULL DEFAULT 0 CHECK(saldo>=0), fecha_apertura DATE NOT NULL, estatus NVARCHAR(20) NOT NULL DEFAULT 'ACTIVA' CHECK(estatus IN ('ACTIVA','BLOQUEADA','CANCELADA')));
+CREATE TABLE movimientos (id_movimiento_global UNIQUEIDENTIFIER PRIMARY KEY, id_cuenta_global UNIQUEIDENTIFIER NOT NULL REFERENCES cuentas(id_cuenta_global), id_tipo_movimiento INT NOT NULL REFERENCES replica_tipos_movimiento(id_tipo_movimiento), monto DECIMAL(15,2) NOT NULL CHECK(monto>0), saldo_anterior DECIMAL(15,2), saldo_posterior DECIMAL(15,2), fecha_hora DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), referencia_operacion UNIQUEIDENTIFIER NOT NULL);
+CREATE TABLE tarjetas (id_tarjeta_global UNIQUEIDENTIFIER PRIMARY KEY, id_cuenta_global UNIQUEIDENTIFIER NULL REFERENCES cuentas(id_cuenta_global), id_cliente_global UNIQUEIDENTIFIER NOT NULL, tipo NVARCHAR(20) NOT NULL CHECK(tipo IN ('DEBITO','CREDITO')), numero_enmascarado NVARCHAR(24) NOT NULL, fecha_vencimiento DATE, estatus NVARCHAR(20) NOT NULL DEFAULT 'ACTIVA' CHECK(estatus IN ('ACTIVA','BLOQUEADA','CANCELADA')), CHECK((tipo='DEBITO' AND id_cuenta_global IS NOT NULL) OR tipo='CREDITO'));
+CREATE TABLE creditos_tarjeta (id_credito_global UNIQUEIDENTIFIER PRIMARY KEY, id_tarjeta_global UNIQUEIDENTIFIER NOT NULL UNIQUE REFERENCES tarjetas(id_tarjeta_global), limite_credito DECIMAL(15,2) NOT NULL CHECK(limite_credito>0), saldo_utilizado DECIMAL(15,2) NOT NULL DEFAULT 0 CHECK(saldo_utilizado>=0 AND saldo_utilizado<=limite_credito), fecha_corte DATE, estado NVARCHAR(20) NOT NULL DEFAULT 'ACTIVO' CHECK(estado IN ('ACTIVO','BLOQUEADO','CANCELADO')));
+CREATE TABLE pagos_tarjeta_credito (id_pago_global UNIQUEIDENTIFIER PRIMARY KEY, id_credito_global UNIQUEIDENTIFIER NOT NULL REFERENCES creditos_tarjeta(id_credito_global), id_cuenta_origen_global UNIQUEIDENTIFIER, monto DECIMAL(15,2) NOT NULL CHECK(monto>0), fecha_hora DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), estado NVARCHAR(20) NOT NULL CHECK(estado IN ('PENDIENTE','APLICADO','FALLIDO')));
+CREATE TABLE empleados (id_empleado_global UNIQUEIDENTIFIER PRIMARY KEY, nombre NVARCHAR(100) NOT NULL, apellido_paterno NVARCHAR(70), puesto NVARCHAR(60) NOT NULL, correo NVARCHAR(120), id_sucursal INT NOT NULL DEFAULT 2 CHECK(id_sucursal=2), activo BIT NOT NULL DEFAULT 1);
+CREATE TABLE auditoria_local (id_evento_global UNIQUEIDENTIFIER PRIMARY KEY, id_usuario UNIQUEIDENTIFIER, accion NVARCHAR(100) NOT NULL, entidad NVARCHAR(60), fecha_hora DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), enviado_central BIT NOT NULL DEFAULT 0);
+CREATE TABLE operaciones_distribuidas (id_operacion_global UNIQUEIDENTIFIER PRIMARY KEY, clase NVARCHAR(40) NOT NULL CHECK(clase IN ('TRANSFERENCIA','PAGO')), estado_local NVARCHAR(25) NOT NULL CHECK(estado_local IN ('RESERVADA','APLICADA','COMPENSADA')), monto DECIMAL(15,2) NOT NULL CHECK(monto>0), ultima_actualizacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
+CREATE INDEX idx_mov_cuenta_fecha ON movimientos(id_cuenta_global,fecha_hora);
+CREATE INDEX idx_cuentas_cliente ON cuentas(id_cliente_global);
+GO

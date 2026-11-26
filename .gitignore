@@ -1,0 +1,15 @@
+# Entornos y secretos generados localmente
+.venv/
+.flask_secret
+.env.*
+# Los .env base se versionan únicamente sin credenciales.
+# Cachés y archivos del sistema
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+__MACOSX/
+.vscode/
+# Datos locales privados
+/data/*
+!/data/.gitkeep

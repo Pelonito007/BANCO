@@ -1,0 +1,15 @@
+{# Vista BMT: sucursal/inicio.html. Plantilla Jinja del portal. #}
+{% extends 'base.html' %}
+{% block titulo %}Panel general | BMT{% endblock %}
+{% block seccion %}Panel general{% endblock %}
+{% block contenido %}
+<section class="section-heading title-heading bmt-banner"><div><p class="eyebrow">{{ sucursal_actual|upper }}</p><h1>Panel general</h1><p>Gestiona las operaciones bancarias de tu sucursal según tus permisos.</p></div></section>
+{% if error %}<div class="alerta" role="alert">{{ error }}</div>{% endif %}
+{% include 'components/accesos_rapidos.html' %}
+<section class="section-heading"><div><p class="eyebrow">INDICADORES</p><h2>Resumen de la sucursal</h2></div></section>
+<div class="metrics">
+{% for titulo,valor,icono in [('Clientes registrados',datos.clientes,'♙'),('Cuentas registradas',datos.cuentas,'▤'),('Cuentas con saldo registrado',datos.saldos,'$')] %}
+<article class="metric"><div class="metric-head"><span>{{ titulo }}</span><span class="metric-icon">{{ icono }}</span></div><strong>{{ '{:,}'.format(valor) if valor is not none else '—' }}</strong><span class="metric-foot">{{ 'Registro en MySQL de tu sucursal' if valor is not none else 'Dato no disponible' }}</span></article>
+{% endfor %}
+</div>
+{% endblock %}

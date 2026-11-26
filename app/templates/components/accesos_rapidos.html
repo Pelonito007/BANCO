@@ -1,0 +1,30 @@
+{# Vista BMT: components/accesos_rapidos.html. Plantilla Jinja del portal. #}
+{# Componente compartido: los permisos efectivos se comprueban en cada ruta. #}
+{% if central_actual or (rol_actual in ('GERENTE','CAJERO') and sucursal_id_actual|string in ('1','2')) %}
+<section class="panel quick-panel" aria-labelledby="quick-title">
+  <div class="panel-header"><div><p class="eyebrow">OPERACIONES BANCARIAS</p><h2 id="quick-title">Accesos rápidos</h2></div></div>
+  {% set sede = 1 if central_actual else sucursal_id_actual %}
+  {% set accesos = [
+    ('↓','Realizar depósito','Abonar saldo a una cuenta',url_for('operaciones.pantalla',operacion='DEPOSITO',sucursal=sede)),
+    ('↑','Realizar retiro','Retirar saldo de una cuenta',url_for('operaciones.pantalla',operacion='RETIRO',sucursal=sede)),
+    ('⇄','Nueva transferencia','Enviar dinero entre cuentas',url_for('modulos.listado',modulo='transferencias',modal=1))] %}
+  {% if central_actual or rol_actual == 'GERENTE' %}
+    {% set accesos = accesos + [('+','Registrar cliente','Crear cliente y acceso al portal',url_for('modulos.listado',modulo='clientes',modal=1))] %}
+  {% else %}
+    {% set accesos = accesos + [('♙','Consultar clientes','Consultar clientes de tu sucursal',url_for('modulos.listado',modulo='clientes'))] %}
+  {% endif %}
+  {% set accesos = accesos + [('▤','Consultar cuentas','Consultar el directorio de cuentas',url_for('modulos.listado',modulo='cuentas'))] %}
+  {% if central_actual or rol_actual == 'GERENTE' %}
+    {% set accesos = accesos + [('✓','Solicitar crédito','Abrir el formulario de tarjeta de crédito',url_for('modulos.listado',modulo='tarjetas',solicitar=1)),('≡','Consultar movimientos','Revisar el historial bancario',url_for('modulos.listado',modulo='movimientos'))] %}
+  {% endif %}
+  {% if central_actual %}
+    {% set accesos = accesos + [('✓','Gestionar créditos','Consultar y autorizar solicitudes',url_for('modulos.listado',modulo='creditos'))] %}
+  {% endif %}
+  {% set accesos = accesos + [('$','Consultar saldos','Consultar saldos de las cuentas',url_for('modulos.listado',modulo='saldos'))] %}
+  <div class="bmt-quick-grid">
+    {% for icono,titulo,descripcion,enlace in accesos %}
+    <a class="bmt-quick" href="{{ enlace }}"><span class="bmt-quick-icon" aria-hidden="true">{{ icono }}</span><span><strong>{{ titulo }}</strong><small>{{ descripcion }}</small></span><span class="bmt-quick-arrow" aria-hidden="true">›</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

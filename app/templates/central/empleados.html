@@ -1,0 +1,71 @@
+{# Vista BMT: central/empleados.html. Plantilla Jinja del portal. #}
+{% extends 'base.html' %}
+{% block titulo %}Empleados | BMT{% endblock %}
+{% block seccion %}Empleados del Banco Central{% endblock %}
+{% block contenido %}
+<section class="section-heading title-heading bmt-banner">
+  <div><p class="eyebrow">{{ sucursal_actual|upper }}</p><h1>Directorio de empleados</h1>
+    <p class="muted">Gerentes, cajeros y colaboradores registrados en el Banco Central.</p></div>
+  <button class="button-primary" type="button" data-modal-open="modal-empleado">+ Agregar empleado</button>
+</section>
+{% if error %}<div class="alerta">{{ error }}</div>{% endif %}
+<section class="panel table-panel">
+  <div class="panel-header"><h2>Empleados registrados</h2><span class="pill">{{ empleados|length }} mostrados</span></div>
+  <div class="table-scroll"><table><thead><tr><th>Nombre</th><th>Puesto</th><th>Sucursal</th><th>Correo</th><th>Estado</th></tr></thead>
+  <tbody>{% for e in empleados %}<tr>
+    <td><strong>{{ e.nombre }} {{ e.apellido_paterno }} {{ e.apellido_materno or '' }}</strong></td>
+    <td>{{ e.puesto }}</td><td>{{ e.sucursal or 'Banco Central' }}</td>
+    <td>{{ e.correo }}</td><td><span class="branch-state">{{ e.estado_empleado }}</span></td>
+  </tr>{% else %}<tr><td class="empty" colspan="5">Todavía no hay empleados para mostrar.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<div class="modal-overlay" id="modal-empleado" aria-hidden="true" {% if abrir_modal %}data-open-initially="true"{% endif %}>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-empleado-titulo" tabindex="-1">
+    <header class="modal-header">
+      <div><p class="eyebrow">BANCO MUNICIPAL DE TIJUANA</p>
+        <h2 id="modal-empleado-titulo">Agregar empleado</h2>
+        <p class="muted">Registra al empleado y, opcionalmente, crea acceso al portal.</p></div>
+      <button class="modal-close" type="button" data-modal-close aria-label="Cerrar ventana">×</button>
+    </header>
+    <form action="{{ url_for('empleados.nuevo') }}" method="post" class="employee-form modal-body" autocomplete="off">
+      <input type="hidden" name="_csrf" value="{{ token_csrf() }}">
+      <h3>Datos del empleado</h3>
+      <div class="form-grid">
+        <label>Nombre *<input name="nombre" maxlength="100" required value="{{ form_data.get('nombre','') }}"></label>
+        <label>Apellido paterno *<input name="apellido_paterno" maxlength="100" required value="{{ form_data.get('apellido_paterno','') }}"></label>
+        <label>Apellido materno<input name="apellido_materno" maxlength="100" value="{{ form_data.get('apellido_materno','') }}"></label>
+        <label>Correo electrónico *<input name="correo" type="email" maxlength="150" required value="{{ form_data.get('correo','') }}"></label>
+        <label>Puesto *<input name="puesto" maxlength="100" required placeholder="Gerente de sucursal" value="{{ form_data.get('puesto','') }}"></label>
+        <label>Sucursal *<select name="id_sucursal" required><option value="">Selecciona una sucursal</option>
+          {% for s in sucursales %}<option value="{{ s.id_sucursal }}" {% if form_data.get('id_sucursal') == s.id_sucursal|string %}selected{% endif %}>{{ s.nombre }}</option>{% endfor %}
+        </select></label>
+      </div>
+      <hr class="form-divider">
+      <h3>Acceso al portal</h3>
+      <p class="muted">Define aquí mismo el usuario y la contraseña inicial del empleado.</p>
+      <div id="campos-usuario" class="form-grid">
+        <label>Nombre de usuario *
+          <input name="usuario" maxlength="60" minlength="4" required value="{{ form_data.get('usuario','') }}" placeholder="gerente.centro" autocomplete="off">
+        </label>
+        <label>Rol *
+          <select name="rol" required>
+            <option value="GERENTE" {% if form_data.get('rol') == 'GERENTE' %}selected{% endif %}>GERENTE</option>
+            <option value="CAJERO" {% if form_data.get('rol') == 'CAJERO' %}selected{% endif %}>CAJERO</option>
+          </select>
+        </label>
+        <label>Contraseña inicial *
+          <span class="password-field"><input id="empleado-password" name="password" type="password" minlength="12" required autocomplete="new-password" placeholder="Mínimo 12 caracteres"><button type="button" class="password-reveal" data-password-toggle="empleado-password" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button></span>
+        </label>
+        <label>Confirmar contraseña *
+          <span class="password-field"><input id="empleado-password-confirmar" name="confirmar_password" type="password" minlength="12" required autocomplete="new-password" placeholder="Repite la contraseña"><button type="button" class="password-reveal" data-password-toggle="empleado-password-confirmar" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button></span>
+        </label>
+      </div>
+      <p class="muted">La contraseña la asignas tú; el servidor almacena solamente su hash. En caso de error, estos campos quedan vacíos.</p>
+      <div class="modal-actions">
+        <button type="button" class="button-plain" data-modal-close>Cancelar</button>
+        <button type="submit" class="button-primary">Guardar empleado</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

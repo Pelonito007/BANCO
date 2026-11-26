@@ -1,0 +1,6 @@
+-- Crear solo en bases de sucursal, después de verificar que no existen referencias duplicadas.
+-- PostgreSQL Centro:
+CREATE UNIQUE INDEX IF NOT EXISTS uq_movimientos_referencia ON movimientos(referencia_operacion);
+
+-- SQL Server Otay (en su base SQL Server, no en PostgreSQL):
+-- CREATE UNIQUE INDEX uq_movimientos_referencia ON dbo.movimientos(referencia_operacion);
