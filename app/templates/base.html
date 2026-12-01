@@ -11,6 +11,7 @@
 <nav class="nav-links" aria-label="Principal">
 {% if central_actual %}
 <a class="{{ 'activo' if request.endpoint=='central.dashboard' else '' }}" href="{{ url_for('central.dashboard') }}">▦ &nbsp; Panel general</a>
+{% if rol_actual=='ADMINISTRADOR' %}<a class="{{ 'activo' if request.endpoint=='central.espejos' else '' }}" href="{{ url_for('central.espejos') }}">⇄ &nbsp; Replicación y espejos</a>{% endif %}
 <a href="{{ url_for('empleados.listado') }}">♙ &nbsp; Empleados</a>
 <a href="{{ url_for('operaciones.pantalla') }}">⊕ &nbsp; Operaciones</a>
 {% elif rol_actual=='CLIENTE' %}

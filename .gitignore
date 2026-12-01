@@ -2,7 +2,8 @@
 .venv/
 .flask_secret
 .env.*
-# Los .env base se versionan únicamente sin credenciales.
+.env
+!.env.example
 # Cachés y archivos del sistema
 __pycache__/
 *.py[cod]
@@ -13,3 +14,6 @@ __MACOSX/
 # Datos locales privados
 /data/*
 !/data/.gitkeep
+
+# Ejemplos de configuración sin secretos
+!.env.espejo.example
