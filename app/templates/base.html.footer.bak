@@ -1,0 +1,44 @@
+{# Vista BMT: base.html. Plantilla Jinja del portal. #}
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102C4B"><title>{% block titulo %}BMT | Banco Municipal de Tijuana{% endblock %}</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-bmt.png') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/estilos.css') }}">
+<script defer src="{{ url_for('static',filename='js/panel.js') }}"></script></head>
+<body><div class="layout"><aside class="sidebar" id="menu-lateral" aria-label="Menú de navegación">
+<a class="brand" href="{{ url_for('publico.inicio') }}"><img src="{{ url_for('static',filename='img/logo-bmt.png') }}" alt="Logotipo Banco Municipal de Tijuana"><span><strong>BMT</strong><small>Banco Municipal de Tijuana</small></span></a>
+<p class="side-label">{{ 'BANCO CENTRAL' if central_actual else sucursal_actual|upper if rol_actual in ('GERENTE','CAJERO') else 'BANCA PERSONAL' }}</p>
+<nav class="nav-links" aria-label="Principal">
+{% if central_actual %}
+<a class="{{ 'activo' if request.endpoint=='central.dashboard' else '' }}" href="{{ url_for('central.dashboard') }}">▦ &nbsp; Panel general</a>
+{% if rol_actual=='ADMINISTRADOR' %}<a class="{{ 'activo' if request.endpoint=='central.espejos' else '' }}" href="{{ url_for('central.espejos') }}">⇄ &nbsp; Replicación y espejos</a>{% endif %}
+<a href="{{ url_for('empleados.listado') }}">♙ &nbsp; Empleados</a>
+<a href="{{ url_for('operaciones.pantalla') }}">⊕ &nbsp; Operaciones</a>
+{% elif rol_actual=='CLIENTE' %}
+<a class="activo" href="{{ url_for('cliente.inicio') }}">⌂ &nbsp; Mis cuentas</a>
+{% else %}
+<a class="{{ 'activo' if request.endpoint=='publico.portal_sucursal' else '' }}" href="{{ url_for('publico.portal_sucursal') }}">▦ &nbsp; Panel general</a>
+{% if sucursal_id_actual|string in ('1','2') %}<a href="{{ url_for('operaciones.pantalla') }}">⊕ &nbsp; Operaciones locales</a>{% endif %}
+{% endif %}</nav>
+{% if central_actual %}
+<p class="side-label">GESTIÓN CENTRAL</p><div class="nav-links">
+{% for clave,nombre in [('clientes','Clientes'),('cuentas','Cuentas'),('transferencias','Transferencias'),('tarjetas','Tarjetas'),('creditos','Créditos'),('saldos','Saldos'),('movimientos','Movimientos'),('auditoria','Auditoría'),('usuarios','Usuarios'),('roles','Roles'),('tipos_cuenta','Tipos de cuenta'),('tipos_movimiento','Tipos de movimiento')] %}
+<a class="{{ 'activo' if request.view_args and request.view_args.get('modulo')==clave else '' }}" href="{{ url_for('modulos.listado',modulo=clave) }}">◈ &nbsp; {{ nombre }}</a>
+{% endfor %}</div>
+{% elif rol_actual in ('GERENTE','CAJERO') %}
+<p class="side-label">{{ sucursal_actual|upper }}</p><div class="nav-links">
+{% for clave,nombre in [('clientes','Clientes'),('cuentas','Cuentas'),('saldos','Saldos'),('tarjetas','Tarjetas')] %}
+{% if rol_actual=='GERENTE' or clave!='tarjetas' %}<a class="{{ 'activo' if request.view_args and request.view_args.get('modulo')==clave else '' }}" href="{{ url_for('modulos.listado',modulo=clave) }}">◈ &nbsp; {{ nombre }}</a>{% endif %}
+{% endfor %}
+{% if rol_actual=='GERENTE' %}
+<a href="{{ url_for('modulos.listado',modulo='movimientos') }}">◈ &nbsp; Movimientos</a>
+{% endif %}
+<a href="{{ url_for('modulos.listado',modulo='transferencias') }}">◈ &nbsp; Transferencias</a></div>
+{% endif %}
+<div class="sidebar-bottom">BMT · 2 SEDES<br><small>Banco Central (MySQL) · Otay (SQL Server)</small></div></aside>
+<div class="content-area"><header class="topbar"><button class="menu-toggle" type="button" id="menu-toggle" aria-label="Abrir o cerrar menú" aria-expanded="false">☰</button>
+<div class="topbar-left"><span class="eyebrow">{{ sucursal_actual|upper }}</span><strong>{% block seccion %}Portal bancario{% endblock %}</strong></div>
+<div class="topbar-right"><span class="status-dot"></span><span class="session-branch">{{ sucursal_actual }}</span><span>{{ rol_actual|title }}</span><span class="session-name">{{ sesion_identificador }}</span>
+<form method="post" action="{{ url_for('autenticacion.salir') }}"><input type="hidden" name="_csrf" value="{{ token_csrf() }}"><button class="logout-btn" type="submit">Salir</button></form></div>
+</header><main class="page-main" id="contenido-principal">{% with mensajes=get_flashed_messages(with_categories=true) %}{% for categoria,mensaje in mensajes %}<div class="alerta" role="alert">{{ mensaje }}</div>{% endfor %}{% endwith %}{% block contenido %}{% endblock %}</main>
+<footer class="footer">© Banco Municipal de Tijuana · Proyecto académico · Datos ficticios</footer></div></div></body></html>

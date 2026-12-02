@@ -41,4 +41,17 @@
 <div class="topbar-right"><span class="status-dot"></span><span class="session-branch">{{ sucursal_actual }}</span><span>{{ rol_actual|title }}</span><span class="session-name">{{ sesion_identificador }}</span>
 <form method="post" action="{{ url_for('autenticacion.salir') }}"><input type="hidden" name="_csrf" value="{{ token_csrf() }}"><button class="logout-btn" type="submit">Salir</button></form></div>
 </header><main class="page-main" id="contenido-principal">{% with mensajes=get_flashed_messages(with_categories=true) %}{% for categoria,mensaje in mensajes %}<div class="alerta" role="alert">{{ mensaje }}</div>{% endfor %}{% endwith %}{% block contenido %}{% endblock %}</main>
-<footer class="footer">© Banco Municipal de Tijuana · Proyecto académico · Datos ficticios</footer></div></div></body></html>
+
+<footer class="footer" style="text-align:center; line-height:1.8;">
+    <div>
+        © 2026 Banco Municipal de Tijuana
+        · Proyecto académico · Datos ficticios
+    </div>
+    <div style="margin-top:5px; font-size:12px;">
+        Designed &amp; Developed by
+        <strong style="color:#B39150; letter-spacing:1px;">
+            INFOMANOS
+        </strong>
+    </div>
+</footer>
+</div></div></body></html>
