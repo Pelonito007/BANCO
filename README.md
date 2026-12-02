@@ -236,6 +236,57 @@ Se deben considerar las siguientes medidas:
 - Evitar exponer directamente la API de Otay a Internet.
 - Utilizar información ficticia durante las pruebas y demostraciones.
 
+- **Publicacion de BMT**
+  ### Implementación y configuración de Cloudflare Tunnel
+
+Para permitir el acceso externo a la aplicación BMT, se implementó **Cloudflare Tunnel**, una herramienta que permite exponer un servidor que se encuentra ejecutándose localmente a Internet mediante una dirección URL pública, sin necesidad de configurar directamente el router ni abrir puertos de entrada.
+
+**1. Instalación de Cloudflare Tunnel**
+
+Primero, se instaló la herramienta en macOS utilizando Homebrew, mediante el siguiente comando:
+
+brew install cloudflared
+
+Una vez finalizada la instalación, se verificó que estuviera disponible y funcionando correctamente con:
+
+cloudflared --version
+
+El sistema mostró la versión instalada (`2026.11.2`), confirmando que la herramienta estaba lista para utilizarse.
+
+**2. Creación del túnel**
+
+Después, se ejecutó el siguiente comando para establecer la conexión con la aplicación BMT:
+
+cloudflared tunnel --url http://100.120.66.92:5000
+
+Con este comando se indicó a Cloudflare que debía conectarse al servidor local mediante la dirección IP `100.120.66.92` y el puerto `5000`, donde se encontraba disponible la aplicación.
+
+**3. Generación de la URL pública**
+
+Una vez ejecutado el comando, Cloudflare creó automáticamente un túnel temporal y proporcionó una dirección pública con el dominio `trycloudflare.com`.
+
+Esta dirección funciona como un punto de acceso externo hacia la aplicación, permitiendo que otros usuarios puedan intentar ingresar desde diferentes dispositivos y redes sin necesitar conectarse directamente a la red local del equipo donde se ejecuta el proyecto.
+
+Durante las pruebas se generaron dos direcciones públicas diferentes, debido a que el túnel se detuvo y posteriormente se volvió a iniciar.
+
+**4. Verificación de conectividad**
+
+Cloudflare realizó automáticamente una serie de comprobaciones para verificar que la conexión pudiera establecerse correctamente. Entre las pruebas realizadas se encontraron:
+
+- **DNS Resolution:** comprobó que los dominios necesarios de Cloudflare pudieran resolverse correctamente.
+- **UDP Connectivity:** verificó la comunicación mediante el protocolo UDP utilizando QUIC.
+- **TCP Connectivity:** comprobó que existiera comunicación mediante TCP utilizando HTTP/2.
+- **Cloudflare API:** verificó que fuera posible comunicarse con los servicios de Cloudflare.
+
+Todas estas pruebas mostraron el estado `PASS`, y el sistema indicó que el entorno se encontraba saludable (`Environment is healthy`).
+
+**5. Finalización y funcionamiento del túnel**
+
+Para detener el servicio se utilizó la combinación de teclas `Ctrl + C` en la terminal. Esto cerró correctamente la conexión y detuvo el túnel.
+
+Es importante mencionar que se utilizó la modalidad **Quick Tunnel**, por lo que las direcciones generadas son temporales y pueden cambiar cada vez que se crea un nuevo túnel. Además, para mantener disponible el acceso externo, tanto la aplicación local como el proceso de Cloudflare Tunnel deben permanecer en ejecución.
+
+
 **Autores**
 -
 Proyecto desarrollado como parte de la materia Tópicos de Base de Datos, de la carrera de Ingeniería Informática del Instituto Tecnológico de Tijuana.
