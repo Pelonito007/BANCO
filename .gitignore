@@ -1,9 +1,6 @@
 # Entornos y secretos generados localmente
 .venv/
 .flask_secret
-.env.*
-.env
-!.env.example
 # Cachés y archivos del sistema
 __pycache__/
 *.py[cod]
@@ -15,5 +12,4 @@ __MACOSX/
 /data/*
 !/data/.gitkeep
 
-# Ejemplos de configuración sin secretos
-!.env.espejo.example
+

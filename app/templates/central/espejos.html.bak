@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block titulo %}Replicación y espejos | BMT{% endblock %}
+{% block seccion %}Replicación y espejos{% endblock %}
+{% block contenido %}
+<section class="section-heading title-heading bmt-banner"><div><p class="eyebrow">DISPONIBILIDAD DE DATOS</p><h1>Replicación y espejos</h1><p>Copias de consulta independientes. No autorizan operaciones monetarias.</p></div></section>
+<section class="section-heading"><div><h2>Estado de sincronización</h2><p>Intervalo: 30 segundos después de cada ciclo. Fechas UTC.</p></div><form method="post" action="{{ url_for('central.espejos_sincronizar') }}"><input type="hidden" name="_csrf" value="{{ token_csrf() }}"><button type="submit" class="button-primary">Sincronizar ahora</button></form></section>
+<div class="metrics">
+{% for nombre in ['Otay → Central','Central → Otay'] %}
+{% set info=datos.direcciones.get(nombre,{}) %}
+<article class="metric"><div class="metric-head"><span>{{ nombre }}</span><span class="metric-icon">⇄</span></div>
+<strong style="font-size:1.1rem">{{ 'Sin verificar' if not info else 'Alerta / copia anterior' if not info.ok or info.atrasado else 'Sincronizado' }}</strong>
+<span class="metric-foot">Último éxito: {{ info.ultima_ok|default('Sin registro') }}</span>
+<span class="metric-foot">Captura: {{ info.capturado|default('Sin registro') }}</span>
+{% for tabla,total in info.get('registros',{}).items() %}<span>{{ tabla|capitalize }}: {{ total }}</span>{% endfor %}
+<span class="metric-foot">{{ info.detalle|default('Inicia el replicador') }}</span></article>{% endfor %}</div>
+<section class="panel" style="margin-top:20px;padding:20px"><h2>Historial de sincronización</h2><p>Últimos 100 intentos registrados en Central. Actualiza la página para consultar cambios.</p>
+<div style="overflow:auto"><table><thead><tr><th>Hora UTC</th><th>Dirección</th><th>Estado</th><th>Detalle</th></tr></thead><tbody>{% for evento in datos.historial %}<tr><td>{{ evento.hora }}</td><td>{{ evento.direccion }}</td><td>{{ 'OK' if evento.ok else 'ALERTA' }}</td><td>{{ evento.detalle }}</td></tr>{% else %}<tr><td colspan="4">Aún no hay sincronizaciones.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

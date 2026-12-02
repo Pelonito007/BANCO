@@ -1,0 +1,339 @@
+CREATE TABLE `auditoria` (
+  `id_auditoria` bigint NOT NULL AUTO_INCREMENT,
+  `id_usuario` int DEFAULT NULL,
+  `id_sucursal` int DEFAULT NULL,
+  `id_evento_global` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `accion` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tabla_afectada` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `id_registro` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `descripcion` text COLLATE utf8mb4_unicode_ci,
+  `fecha_hora` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `direccion_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resultado` enum('EXITOSO','FALLIDO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'EXITOSO',
+  PRIMARY KEY (`id_auditoria`),
+  UNIQUE KEY `id_evento_global` (`id_evento_global`),
+  KEY `fk_auditoria_usuarios` (`id_usuario`),
+  KEY `idx_auditoria_fecha` (`fecha_hora`),
+  KEY `idx_auditoria_sucursal` (`id_sucursal`),
+  CONSTRAINT `fk_auditoria_sucursales` FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_auditoria_usuarios` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `central_creditos` (
+  `id_credito_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_tarjeta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_usuario_autorizador` int NOT NULL,
+  `limite_credito` decimal(15,2) NOT NULL,
+  `saldo_utilizado` decimal(15,2) NOT NULL DEFAULT '0.00',
+  `credito_disponible` decimal(15,2) GENERATED ALWAYS AS ((`limite_credito` - `saldo_utilizado`)) STORED,
+  `fecha_autorizacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `fecha_corte` date DEFAULT NULL,
+  `fecha_limite_pago` date DEFAULT NULL,
+  `estatus` enum('ACTIVO','BLOQUEADO','CANCELADO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  PRIMARY KEY (`id_credito_global`),
+  UNIQUE KEY `uk_central_credito_tarjeta` (`id_tarjeta_global`),
+  KEY `fk_central_credito_autorizador` (`id_usuario_autorizador`),
+  CONSTRAINT `fk_central_credito_autorizador` FOREIGN KEY (`id_usuario_autorizador`) REFERENCES `usuarios` (`id_usuario`),
+  CONSTRAINT `fk_central_credito_tarjeta` FOREIGN KEY (`id_tarjeta_global`) REFERENCES `central_tarjetas` (`id_tarjeta_global`),
+  CONSTRAINT `chk_central_credito_limite` CHECK ((`limite_credito` > 0)),
+  CONSTRAINT `chk_central_credito_saldo` CHECK (((`saldo_utilizado` >= 0) and (`saldo_utilizado` <= `limite_credito`)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `central_cuentas` (
+  `id_cuenta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `saldo` decimal(15,2) NOT NULL DEFAULT '0.00',
+  `version_dato` bigint NOT NULL DEFAULT '1',
+  `fecha_actualizacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_cuenta_global`),
+  CONSTRAINT `fk_central_cuenta_directorio` FOREIGN KEY (`id_cuenta_global`) REFERENCES `directorio_cuentas` (`id_cuenta_global`),
+  CONSTRAINT `chk_central_cuenta_saldo` CHECK ((`saldo` >= 0)),
+  CONSTRAINT `chk_central_cuenta_version` CHECK ((`version_dato` > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `central_movimientos` (
+  `id_movimiento_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_cuenta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_tipo_movimiento` int NOT NULL,
+  `id_transferencia` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `id_usuario` int NOT NULL,
+  `referencia_operacion` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `monto` decimal(15,2) NOT NULL,
+  `saldo_anterior` decimal(15,2) NOT NULL,
+  `saldo_posterior` decimal(15,2) NOT NULL,
+  `descripcion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fecha_movimiento` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_movimiento_global`),
+  UNIQUE KEY `uk_central_mov_referencia_cuenta` (`referencia_operacion`,`id_cuenta_global`),
+  KEY `idx_central_mov_cuenta_fecha` (`id_cuenta_global`,`fecha_movimiento`),
+  KEY `fk_central_mov_tipo` (`id_tipo_movimiento`),
+  KEY `fk_central_mov_transferencia` (`id_transferencia`),
+  KEY `fk_central_mov_usuario` (`id_usuario`),
+  CONSTRAINT `fk_central_mov_cuenta` FOREIGN KEY (`id_cuenta_global`) REFERENCES `central_cuentas` (`id_cuenta_global`),
+  CONSTRAINT `fk_central_mov_tipo` FOREIGN KEY (`id_tipo_movimiento`) REFERENCES `tipos_movimiento` (`id_tipo_movimiento`),
+  CONSTRAINT `fk_central_mov_transferencia` FOREIGN KEY (`id_transferencia`) REFERENCES `transferencias` (`id_transferencia`),
+  CONSTRAINT `fk_central_mov_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`),
+  CONSTRAINT `chk_central_mov_monto` CHECK ((`monto` > 0)),
+  CONSTRAINT `chk_central_mov_saldos` CHECK (((`saldo_anterior` >= 0) and (`saldo_posterior` >= 0) and (abs((`saldo_posterior` - `saldo_anterior`)) = `monto`)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `central_numeros_tarjeta` (
+  `id_tarjeta_global` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `numero_tarjeta` char(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fecha_asignacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_tarjeta_global`),
+  UNIQUE KEY `uk_bmt_numero_tarjeta` (`numero_tarjeta`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `central_tarjetas` (
+  `id_tarjeta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_cuenta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ultimos_cuatro` char(4) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tipo` enum('DEBITO','CREDITO') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fecha_emision` date NOT NULL,
+  `fecha_vencimiento` date NOT NULL,
+  `estatus` enum('ACTIVA','BLOQUEADA','CANCELADA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVA',
+  PRIMARY KEY (`id_tarjeta_global`),
+  KEY `idx_central_tarjeta_cuenta` (`id_cuenta_global`),
+  CONSTRAINT `fk_central_tarjeta_cuenta` FOREIGN KEY (`id_cuenta_global`) REFERENCES `central_cuentas` (`id_cuenta_global`),
+  CONSTRAINT `chk_central_tarjeta_fechas` CHECK ((`fecha_vencimiento` >= `fecha_emision`))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `directorio_clientes` (
+  `id_cliente_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal_origen` int NOT NULL,
+  `nombre` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `apellido_paterno` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `apellido_materno` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fecha_nacimiento` date DEFAULT NULL,
+  `curp` varchar(18) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `rfc` varchar(13) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `estado_cliente` enum('ACTIVO','INACTIVO','BLOQUEADO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `fecha_actualizacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_cliente_global`),
+  UNIQUE KEY `curp` (`curp`),
+  KEY `idx_clientes_nombre` (`apellido_paterno`,`nombre`),
+  KEY `idx_clientes_sucursal` (`id_sucursal_origen`),
+  CONSTRAINT `fk_clientes_sucursales` FOREIGN KEY (`id_sucursal_origen`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `directorio_cuentas` (
+  `id_cuenta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `numero_cuenta` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_cliente_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal` int NOT NULL,
+  `id_tipo_cuenta` int NOT NULL,
+  `fecha_apertura` date NOT NULL,
+  `estatus` enum('ACTIVA','BLOQUEADA','CANCELADA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVA',
+  `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_cuenta_global`),
+  UNIQUE KEY `numero_cuenta` (`numero_cuenta`),
+  KEY `fk_cuentas_tipos` (`id_tipo_cuenta`),
+  KEY `idx_cuentas_cliente` (`id_cliente_global`),
+  KEY `idx_cuentas_sucursal` (`id_sucursal`),
+  CONSTRAINT `fk_cuentas_clientes` FOREIGN KEY (`id_cliente_global`) REFERENCES `directorio_clientes` (`id_cliente_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_cuentas_sucursales` FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_cuentas_tipos` FOREIGN KEY (`id_tipo_cuenta`) REFERENCES `tipos_cuenta` (`id_tipo_cuenta`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `directorio_empleados` (
+  `id_empleado_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal` int DEFAULT NULL,
+  `nombre` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `apellido_paterno` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `apellido_materno` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `puesto` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `correo` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `telefono` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fecha_contratacion` date DEFAULT NULL,
+  `estado_empleado` enum('ACTIVO','INACTIVO','SUSPENDIDO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_empleado_global`),
+  UNIQUE KEY `correo` (`correo`),
+  KEY `idx_empleados_sucursal` (`id_sucursal`),
+  CONSTRAINT `fk_empleados_sucursales` FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `replica_creditos_tarjeta` (
+  `id_credito_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_tarjeta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal` int NOT NULL,
+  `limite_credito` decimal(15,2) NOT NULL,
+  `saldo_utilizado` decimal(15,2) NOT NULL DEFAULT '0.00',
+  `credito_disponible` decimal(15,2) GENERATED ALWAYS AS ((`limite_credito` - `saldo_utilizado`)) STORED,
+  `fecha_corte` date DEFAULT NULL,
+  `fecha_limite_pago` date DEFAULT NULL,
+  `estatus` enum('ACTIVO','BLOQUEADO','CANCELADO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `fecha_sincronizacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_credito_global`),
+  UNIQUE KEY `id_tarjeta_global` (`id_tarjeta_global`),
+  KEY `idx_replica_creditos_sucursal` (`id_sucursal`),
+  CONSTRAINT `fk_replica_creditos_sucursales` FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_replica_creditos_tarjetas` FOREIGN KEY (`id_tarjeta_global`) REFERENCES `replica_tarjetas` (`id_tarjeta_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_replica_creditos_limite` CHECK ((`limite_credito` > 0)),
+  CONSTRAINT `chk_replica_creditos_saldo` CHECK (((`saldo_utilizado` >= 0) and (`saldo_utilizado` <= `limite_credito`)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `replica_cuentas` (
+  `id_cuenta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal` int NOT NULL,
+  `saldo` decimal(15,2) NOT NULL DEFAULT '0.00',
+  `estatus` enum('ACTIVA','BLOQUEADA','CANCELADA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVA',
+  `version_dato` bigint NOT NULL DEFAULT '1',
+  `fecha_actualizacion_origen` datetime NOT NULL,
+  `fecha_sincronizacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_cuenta_global`),
+  KEY `idx_replica_cuentas_sucursal` (`id_sucursal`),
+  KEY `idx_replica_cuentas_fecha` (`fecha_sincronizacion`),
+  CONSTRAINT `fk_replica_cuentas_directorio` FOREIGN KEY (`id_cuenta_global`) REFERENCES `directorio_cuentas` (`id_cuenta_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_replica_cuentas_sucursales` FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_replica_cuentas_saldo` CHECK ((`saldo` >= 0)),
+  CONSTRAINT `chk_replica_cuentas_version` CHECK ((`version_dato` > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `replica_movimientos` (
+  `id_movimiento_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_cuenta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal` int NOT NULL,
+  `id_tipo_movimiento` int NOT NULL,
+  `id_transferencia` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `monto` decimal(15,2) NOT NULL,
+  `saldo_anterior` decimal(15,2) DEFAULT NULL,
+  `saldo_posterior` decimal(15,2) DEFAULT NULL,
+  `descripcion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fecha_movimiento` datetime NOT NULL,
+  `fecha_sincronizacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_movimiento_global`),
+  KEY `fk_replica_movimientos_tipos` (`id_tipo_movimiento`),
+  KEY `fk_replica_movimientos_transferencias` (`id_transferencia`),
+  KEY `idx_replica_movimientos_cuenta` (`id_cuenta_global`),
+  KEY `idx_replica_movimientos_fecha` (`fecha_movimiento`),
+  KEY `idx_replica_movimientos_sucursal` (`id_sucursal`),
+  CONSTRAINT `fk_replica_movimientos_cuentas` FOREIGN KEY (`id_cuenta_global`) REFERENCES `directorio_cuentas` (`id_cuenta_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_replica_movimientos_sucursales` FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_replica_movimientos_tipos` FOREIGN KEY (`id_tipo_movimiento`) REFERENCES `tipos_movimiento` (`id_tipo_movimiento`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_replica_movimientos_transferencias` FOREIGN KEY (`id_transferencia`) REFERENCES `transferencias` (`id_transferencia`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_replica_movimientos_monto` CHECK ((`monto` > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `replica_tarjetas` (
+  `id_tarjeta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_cuenta_global` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal` int NOT NULL,
+  `ultimos_cuatro` char(4) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tipo` enum('DEBITO','CREDITO') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fecha_emision` date DEFAULT NULL,
+  `fecha_vencimiento` date DEFAULT NULL,
+  `estatus` enum('ACTIVA','BLOQUEADA','CANCELADA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVA',
+  `fecha_sincronizacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_tarjeta_global`),
+  KEY `idx_replica_tarjetas_cuenta` (`id_cuenta_global`),
+  KEY `idx_replica_tarjetas_sucursal` (`id_sucursal`),
+  CONSTRAINT `fk_replica_tarjetas_cuentas` FOREIGN KEY (`id_cuenta_global`) REFERENCES `directorio_cuentas` (`id_cuenta_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_replica_tarjetas_sucursales` FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `roles` (
+  `id_rol` int NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('ACTIVO','INACTIVO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `fecha_creacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_rol`),
+  UNIQUE KEY `nombre` (`nombre`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `sucursales` (
+  `id_sucursal` int NOT NULL AUTO_INCREMENT,
+  `codigo_sucursal` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nombre` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `direccion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `colonia` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ciudad` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Tijuana',
+  `estado` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Baja California',
+  `telefono` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `gestor_bd` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estado_sucursal` enum('ACTIVA','INACTIVA','MANTENIMIENTO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVA',
+  `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `fecha_actualizacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_sucursal`),
+  UNIQUE KEY `codigo_sucursal` (`codigo_sucursal`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `tipos_cuenta` (
+  `id_tipo_cuenta` int NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('ACTIVO','INACTIVO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `fecha_creacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_tipo_cuenta`),
+  UNIQUE KEY `nombre` (`nombre`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `tipos_movimiento` (
+  `id_tipo_movimiento` int NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('ACTIVO','INACTIVO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `fecha_creacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_tipo_movimiento`),
+  UNIQUE KEY `nombre` (`nombre`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `transferencias` (
+  `id_transferencia` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_cuenta_origen` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_cuenta_destino` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_sucursal_origen` int NOT NULL,
+  `id_sucursal_destino` int NOT NULL,
+  `monto` decimal(15,2) NOT NULL,
+  `concepto` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('PENDIENTE','EN_PROCESO','COMPLETADA','CANCELADA','FALLIDA','EN_REVISION') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDIENTE',
+  `fecha_solicitud` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `fecha_finalizacion` datetime DEFAULT NULL,
+  `id_usuario_solicitante` int DEFAULT NULL,
+  `referencia` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion_error` text COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id_transferencia`),
+  UNIQUE KEY `referencia` (`referencia`),
+  KEY `fk_transferencias_origen` (`id_cuenta_origen`),
+  KEY `fk_transferencias_destino` (`id_cuenta_destino`),
+  KEY `fk_transferencias_sucursal_origen` (`id_sucursal_origen`),
+  KEY `fk_transferencias_sucursal_destino` (`id_sucursal_destino`),
+  KEY `fk_transferencias_usuario` (`id_usuario_solicitante`),
+  KEY `idx_transferencias_fecha` (`fecha_solicitud`),
+  KEY `idx_transferencias_estado` (`estado`),
+  CONSTRAINT `fk_transferencias_destino` FOREIGN KEY (`id_cuenta_destino`) REFERENCES `directorio_cuentas` (`id_cuenta_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_transferencias_origen` FOREIGN KEY (`id_cuenta_origen`) REFERENCES `directorio_cuentas` (`id_cuenta_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_transferencias_sucursal_destino` FOREIGN KEY (`id_sucursal_destino`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_transferencias_sucursal_origen` FOREIGN KEY (`id_sucursal_origen`) REFERENCES `sucursales` (`id_sucursal`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_transferencias_usuario` FOREIGN KEY (`id_usuario_solicitante`) REFERENCES `usuarios` (`id_usuario`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_transferencias_cuentas` CHECK ((`id_cuenta_origen` <> `id_cuenta_destino`)),
+  CONSTRAINT `chk_transferencias_monto` CHECK ((`monto` > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `usuarios` (
+  `id_usuario` int NOT NULL AUTO_INCREMENT,
+  `id_rol` int NOT NULL,
+  `id_empleado_global` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `id_cliente_global` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `usuario` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `correo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tipo_usuario` enum('EMPLEADO','CLIENTE') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estado` enum('ACTIVO','INACTIVO','BLOQUEADO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `ultimo_acceso` datetime DEFAULT NULL,
+  `fecha_actualizacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_usuario`),
+  UNIQUE KEY `usuario` (`usuario`),
+  UNIQUE KEY `correo` (`correo`),
+  UNIQUE KEY `uk_usuarios_empleado` (`id_empleado_global`),
+  UNIQUE KEY `uk_usuarios_cliente` (`id_cliente_global`),
+  KEY `idx_usuarios_rol` (`id_rol`),
+  CONSTRAINT `fk_usuarios_clientes` FOREIGN KEY (`id_cliente_global`) REFERENCES `directorio_clientes` (`id_cliente_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_usuarios_empleados` FOREIGN KEY (`id_empleado_global`) REFERENCES `directorio_empleados` (`id_empleado_global`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_usuarios_roles` FOREIGN KEY (`id_rol`) REFERENCES `roles` (`id_rol`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_usuarios_tipo` CHECK ((((`tipo_usuario` = _utf8mb4'EMPLEADO') and (`id_empleado_global` is not null) and (`id_cliente_global` is null)) or ((`tipo_usuario` = _utf8mb4'CLIENTE') and (`id_cliente_global` is not null) and (`id_empleado_global` is null))))
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

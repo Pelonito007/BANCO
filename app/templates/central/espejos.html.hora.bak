@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block titulo %}Replicación y espejos | BMT{% endblock %}
+{% block seccion %}Replicación y espejos{% endblock %}
+{% block contenido %}
+<section class="section-heading title-heading bmt-banner"><div><p class="eyebrow">DISPONIBILIDAD DE DATOS</p><h1>Replicación y espejos</h1><p>Copias de consulta independientes. No autorizan operaciones monetarias.</p></div></section>
+<section class="section-heading"><div><h2>Estado de sincronización</h2><p>Intervalo: 30 segundos después de cada ciclo. Fechas UTC.</p></div><form method="post" action="{{ url_for('central.espejos_sincronizar') }}"><input type="hidden" name="_csrf" value="{{ token_csrf() }}"><button type="submit" class="button-primary">Sincronizar ahora</button></form></section>
+
+<style>
+.bmt-espejos-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.bmt-espejo-card {
+    background: #ffffff;
+    border: 1px solid #dfe6ee;
+    border-radius: 16px;
+    padding: 22px;
+    min-width: 0;
+}
+
+.bmt-espejo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #64748b;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.bmt-espejo-icon {
+    background: #f5ebd7;
+    color: #a4823e;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 22px;
+}
+
+.bmt-espejo-estado {
+    font-size: 21px;
+    font-weight: 700;
+    margin: 12px 0;
+}
+
+.bmt-espejo-fechas {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: #64748b;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.bmt-espejo-contadores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.bmt-espejo-dato {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #f2f5f9;
+    padding: 12px 15px;
+    border-radius: 9px;
+}
+
+.bmt-espejo-dato span {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.bmt-espejo-dato strong {
+    font-size: 24px;
+    color: #102C4B;
+    line-height: 1.2;
+}
+
+.bmt-espejo-pie {
+    font-size: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e2e8f0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 850px) {
+    .bmt-espejos-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="bmt-espejos-grid">
+
+{% for nombre in ['Otay → Central','Central → Otay'] %}
+{% set info = datos.direcciones.get(nombre,{}) %}
+{% set correcto = info and info.ok and not info.atrasado %}
+
+<article class="bmt-espejo-card">
+
+    <div class="bmt-espejo-head">
+        <span>{{ nombre }}</span>
+        <span class="bmt-espejo-icon">⇄</span>
+    </div>
+
+    <div class="bmt-espejo-estado"
+         style="color:{{ '#16803d' if correcto else '#b45309' }}">
+        {{ 'Sin verificar' if not info else
+           'Alerta / copia anterior' if not correcto else
+           '✓ Sincronizado' }}
+    </div>
+
+    <div class="bmt-espejo-fechas">
+        <span>
+            Último éxito:
+            <b>{{ (info.ultima_ok|string)[:19]|replace('T',' · ')
+                 if info.ultima_ok else 'Sin registro' }}</b>
+        </span>
+        <span>
+            Captura:
+            <b>{{ (info.capturado|string)[:19]|replace('T',' · ')
+                 if info.capturado else 'Sin registro' }}</b>
+        </span>
+        <span>Horario UTC</span>
+    </div>
+
+    <div class="bmt-espejo-contadores">
+        {% for clave, etiqueta in [
+            ('cuentas','Cuentas'),
+            ('movimientos','Movimientos'),
+            ('tarjetas','Tarjetas'),
+            ('creditos','Créditos')
+        ] %}
+
+        <div class="bmt-espejo-dato">
+            <span>{{ etiqueta }}</span>
+            <strong>{{ info.get('registros',{}).get(clave,'—') }}</strong>
+        </div>
+
+        {% endfor %}
+    </div>
+
+    <div class="bmt-espejo-pie"
+         style="color:{{ '#16803d' if correcto else '#b45309' }}">
+        {{ '✓ ' if correcto else '' }}
+        {{ info.detalle|default('Inicia el replicador') }}
+    </div>
+
+</article>
+{% endfor %}
+
+</div>
+
+<section class="panel" style="margin-top:20px;padding:20px"><h2>Historial de sincronización</h2><p>Últimos 100 intentos registrados en Central. Actualiza la página para consultar cambios.</p>
+<div style="overflow:auto"><table><thead><tr><th>Hora UTC</th><th>Dirección</th><th>Estado</th><th>Detalle</th></tr></thead><tbody>{% for evento in datos.historial %}<tr><td>{{ evento.hora }}</td><td>{{ evento.direccion }}</td><td>{{ 'OK' if evento.ok else 'ALERTA' }}</td><td>{{ evento.detalle }}</td></tr>{% else %}<tr><td colspan="4">Aún no hay sincronizaciones.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}
