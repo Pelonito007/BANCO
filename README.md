@@ -236,6 +236,28 @@ Se deben considerar las siguientes medidas:
 - Evitar exponer directamente la API de Otay a Internet.
 - Utilizar información ficticia durante las pruebas y demostraciones.
 
+### Consulta de catálogos con Spider
+
+Spider permite consultar desde MariaDB los catálogos de MySQL Central. Se configuró en el contenedor Docker `bmt-spider`, con MariaDB 11.4 y puerto local `3310`. En la base `bmt_spider` se crearon tres tablas con `ENGINE=SPIDER`. Cada tabla consulta su catálogo en `bancotijuanacentral` mediante la conexión `central_bmt`, con permisos de solo lectura.
+
+Con Docker Desktop y MySQL Central en ejecución, inicia el contenedor ya configurado y abre la consola de MariaDB:
+
+```bash
+docker start bmt-spider
+docker exec -it bmt-spider mariadb -u root -p
+```
+
+Dentro de MariaDB, ejecuta estas consultas:
+
+```sql
+USE bmt_spider;
+SELECT * FROM sucursales_spider;
+SELECT * FROM tipos_cuenta_spider;
+SELECT * FROM tipos_movimiento_spider;
+```
+
+En la prueba se consultaron **2 sucursales, 3 tipos de cuenta y 5 tipos de movimiento** directamente desde MySQL Central.
+
 - **Publicacion de BMT**
   ### Implementación y configuración de Cloudflare Tunnel
 
